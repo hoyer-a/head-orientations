@@ -408,7 +408,7 @@ class HeadOrientations:
         Returns
         -------
         pyfar.Signal
-            HRIR signal object.
+            HRIR signal object of cshape (n_orientations, n_source_dirs, 2).
         """
         return self._hrirs
 
