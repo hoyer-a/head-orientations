@@ -172,6 +172,23 @@ Cartesian source coordinates and returns a new `HeadOrientations` object at the
 requested target coordinates. `interpolate_head_orientation` combines two
 orientations and reports their midpoint orientation metadata.
 
+## Publication plots
+
+Publication-ready PNG figures and their generation script are included in:
+
+```text
+head_orientations/publication_plots/
+```
+
+The script uses HATO result data and writes generated figures back to this
+directory. Set `HATO_PROJECT_ROOT` when the repository is outside its default
+location:
+
+```bash
+export HATO_PROJECT_ROOT=/path/to/HATO_Maya_Model_V4
+python -m head_orientations.publication_plots.publication_plots
+```
+
 ### Metrics
 
 - `barumerli_localization`: MATLAB-based localization evaluation.

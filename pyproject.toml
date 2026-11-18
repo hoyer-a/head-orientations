@@ -64,7 +64,7 @@ where = ["."]
 include = ["head_orientations*"]
 
 [tool.setuptools.package-data]
-head_orientations = ["py.typed"]
+head_orientations = ["py.typed", "publication_plots/*.png", "publication_plots/*.py"]
 
 [tool.black]
 line-length = 100
