@@ -60,15 +60,15 @@ ax_median.set_title("a) Median plane")
 _, ax_horizontal, qm_horizontal, _ = plot_single_spectral_difference(
     ho_fixed,
     None,
-    'horizontal',
+    'frontal',
     ear='left',
     limits=(-25, 25),
     ax=axs[1],
     colorbar=False,
     show=False,
 )
-ax_horizontal.set_ylabel("Azimuth in degree")
-ax_horizontal.set_title("b) Horizontal plane")
+ax_horizontal.set_ylabel("Elevation in degree")
+ax_horizontal.set_title("b) Frontal plane")
 
 for axis in (ax_median, ax_horizontal):
     for label in axis.get_xticklabels():
@@ -188,7 +188,6 @@ for row, (movement, ho_movement) in enumerate(row_order):
         ax.set_xlabel("")
         ax.set_ylabel("")
         ax.set_title("")
-        ax.set_yticks([0, 100, 200, 300])
         ax.tick_params(axis="y", labelleft=True, labelsize=11)
         ax.tick_params(
             axis="x",
@@ -226,7 +225,7 @@ for bottom_ax in axes[-1, :]:
             label.set_visible(False)
 
 fig.supxlabel("Frequency in Hz", y=0.07, x=0.56)
-fig.supylabel("Polar angle in degree", x=0.065)
+fig.supylabel("Elevation in degree", x=0.065)
 colorbar = fig.colorbar(
     shared_mappable,
     ax=axes,

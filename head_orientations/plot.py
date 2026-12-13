@@ -14,6 +14,60 @@ from .utils import spectral_difference, mean_spectral_difference
 from typing import Sequence, Union
 
 
+# colormap for HRTF magnitude and spectral-difference plots
+SD_CMAP = 'RdBu_r'
+
+# per plane: y-axis label, tick labels for the -90...270 deg axis, and
+# annotations as (angle in degree, text)
+_PLANE_STYLE = {
+    'median': ("Elevation in degree", [-90, 0, 90, 0, -90],
+               [(0, 'front'), (180, 'back')]),
+    'frontal': ("Elevation in degree", [-90, 0, 90, 0, -90],
+                [(0, 'left'), (180, 'right')]),
+    'horizontal': ("Azimuth in degree", [-90, 0, 90, 180, -90],
+                   [(0, 'front'), (180, 'back')]),
+}
+
+
+def _plane_coordinates(plane):
+    """Return angles (rad) and coordinates sampling a plane in 2 deg steps.
+
+    The angles run from -90 to 268 deg so that the 270 deg (= -90 deg)
+    direction is at the bottom of the plot.
+    """
+    angles = np.arange(-np.pi / 2, 3 * np.pi / 2, 2 / 180 * np.pi)
+
+    if plane == 'median':
+        coords = pf.Coordinates.from_spherical_elevation(
+            0, angles, radius=1)
+    elif plane == 'frontal':
+        coords = pf.Coordinates.from_spherical_elevation(
+            np.pi / 2, angles, radius=1)
+    elif plane == 'horizontal':
+        coords = pf.Coordinates.from_spherical_elevation(
+            angles, 0, radius=1)
+    else:
+        raise ValueError("plane must be 'median', 'frontal', or 'horizontal'.")
+
+    return angles, coords
+
+
+def _style_plane_axis(ax, plane, annotate=True):
+    """Apply the angle ticks, 90 deg guide line and direction labels."""
+    _, tick_labels, annotations = _PLANE_STYLE[plane]
+
+    ax.set_yticks(np.arange(-90, 271, 90))
+    ax.set_yticklabels(tick_labels)
+    ax.set_ylim(-90, 270)
+    ax.axhline(90, color="k", linestyle="dashed", alpha=.25)
+
+    if annotate:
+        # x in axes coordinates, y in degree
+        for angle, text in annotations:
+            ax.text(0.02, angle, text, transform=ax.get_yaxis_transform(),
+                    verticalalignment='center')
+
+
 def _voronoi_finite_polygons_2d(vor, radius=None):
     """
     Reconstruct infinite Voronoi regions into finite polygons.
@@ -157,30 +211,8 @@ def subplot_spectral_difference(head_orientations, reference,
         vmin = None
         vmax = None
 
-    cmap = mcolors.LinearSegmentedColormap.from_list(
-        'blue_white_red',
-        ['blue', 'white', 'red'],
-        N=256,
-    )
-
     # coords in plane
-    angles = np.arange(0, 2 * np.pi, 2 / 180 * np.pi)
-
-    if plane == 'median':
-        coords2find = \
-            pf.Coordinates.from_spherical_elevation(0, angles, radius=1)
-    elif plane == 'frontal':
-        coords2find = \
-            pf.Coordinates.from_spherical_elevation(
-                np.pi / 2,
-                angles,
-                radius=1,
-            )
-    elif plane == 'horizontal':
-        coords2find = \
-            pf.Coordinates.from_spherical_elevation(angles, 0, radius=1)
-    else:
-        raise ValueError("plane must be 'median', 'frontal', or 'horizontal'.")
+    angles, coords2find = _plane_coordinates(plane)
 
     # if reference.n_orientations != 1:
     #     raise ValueError(
@@ -276,16 +308,17 @@ def subplot_spectral_difference(head_orientations, reference,
             ax=ax,
             indices=np.rad2deg(angles),
             orientation='horizontal',
-            cmap=cmap,
+            cmap=SD_CMAP,
             vmin=vmin,
             vmax=vmax,
             colorbar=False,
         )
         if qm_for_colorbar is None:
             qm_for_colorbar = qm
+        _style_plane_axis(ax, plane)
         ax.set_title(f"bend: {b}; elev: {e}, azimuth: {a}")
         if col == 0:
-            ax.set_ylabel('angle in degree')
+            ax.set_ylabel(_PLANE_STYLE[plane][0])
         else:
             ax.set_ylabel('')
         for label in ax.get_xticklabels():
@@ -381,30 +414,8 @@ def plot_single_spectral_difference(ho1: HeadOrientations,
         vmin = None
         vmax = None
 
-    cmap = mcolors.LinearSegmentedColormap.from_list(
-        'blue_white_red',
-        ['blue', 'white', 'red'],
-        N=256,
-    )
-
     # coords in plane
-    angles = np.arange(0, 2 * np.pi, 2 / 180 * np.pi)
-
-    if plane == 'median':
-        coords2find = \
-            pf.Coordinates.from_spherical_elevation(0, angles, radius=1)
-    elif plane == 'frontal':
-        coords2find = \
-            pf.Coordinates.from_spherical_elevation(
-                np.pi / 2,
-                angles,
-                radius=1,
-            )
-    elif plane == 'horizontal':
-        coords2find = \
-            pf.Coordinates.from_spherical_elevation(angles, 0, radius=1)
-    else:
-        raise ValueError("plane must be 'median', 'frontal', or 'horizontal'.")
+    angles, coords2find = _plane_coordinates(plane)
 
     hrirs1 = ho1.hrirs
     idx_1 = ho1.source_positions.find_nearest(coords2find)[0]
@@ -438,7 +449,7 @@ def plot_single_spectral_difference(ho1: HeadOrientations,
         ax=ax,
         indices=np.rad2deg(angles),
         orientation='horizontal',
-        cmap=cmap,
+        cmap=SD_CMAP,
         vmin=vmin,
         vmax=vmax,
         colorbar=colorbar,
@@ -453,8 +464,9 @@ def plot_single_spectral_difference(ho1: HeadOrientations,
     else:
         axis = ax_out
 
+    _style_plane_axis(axis, plane)
     b, e, a = ho1.head_orientations[0]
-    axis.set_ylabel('angle in degree')
+    axis.set_ylabel(_PLANE_STYLE[plane][0])
     axis.set_title(f"bend: {b}; elev: {e}, azimuth: {a}")
 
     fig = axis.figure
@@ -489,14 +501,9 @@ def plot_mean_spectral_difference(head_orientation: HeadOrientations,
 
     source = head_orientation.source_positions
 
-    cmap = mcolors.LinearSegmentedColormap.from_list(
-        "blue_white_red",
-        ["blue", "white", "red"],
-        N=256)
-
     fig, ax = plt.subplots(constrained_layout=True,
                            subplot_kw={"projection": "mollweide"})
-    contour = _plot_sd_source_map(ax, source, mean_sdif, cmap, limits_db)
+    contour = _plot_sd_source_map(ax, source, mean_sdif, SD_CMAP, limits_db)
 
     # add a simple horizontal colorbar
     if contour is not None:

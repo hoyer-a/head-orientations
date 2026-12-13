@@ -85,3 +85,4 @@ docs/_build/
 
 # Notebooks exports
 *.nbconvert.*
+head_orientations/publication_plots/figure_1/**
